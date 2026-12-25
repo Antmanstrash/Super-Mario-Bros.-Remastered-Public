@@ -242,6 +242,8 @@ func load_sfx_map(json := {}) -> void:
 		sfx_library[i] = json[i]
 
 func handle_music() -> void:
+	if Global.scene_loading:
+		return
 	if Global.in_title_screen:
 		current_level_theme = ""
 	

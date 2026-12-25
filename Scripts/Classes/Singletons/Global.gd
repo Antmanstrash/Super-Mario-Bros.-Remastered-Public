@@ -226,14 +226,20 @@ func _ready() -> void:
 	setup_config_dirs()
 	check_for_rom()
 	load_default_translations()
-	level_theme_changed.connect(load_default_translations)
+	get_tree().node_added.connect(_fix_label_text)
+	call_deferred("_fix_existing_labels")
 
 func update_theme() -> void:
 	theme_override = ""
 	time_override = ""
 	$ThemeGetter.update_resource()
-	ResourceSetterNew.clear_cache()
-	level_theme_changed.emit()
+	pass # cache kept between scenes
+	if scene_loading:
+		if not theme_emit_pending:
+			theme_emit_pending = true
+			call_deferred("_emit_theme_changed")
+	else:
+		level_theme_changed.emit()
 
 func setup_config_dirs() -> void:
 	var dirs = [
@@ -500,31 +506,54 @@ func transition_to_scene(scene_path = "") -> void:
 	if transitioning_scene:
 		return
 	var time_stamp_1 = Time.get_ticks_msec()
+	scene_loading = true
 	transitioning_scene = true
 	if fade_transition:
 		freeze_screen()
 		$Transition/AnimationPlayer.play("FadeIn")
 		await $Transition/AnimationPlayer.animation_finished
-		await get_tree().create_timer(0.1, true).timeout
+		await get_tree().create_timer(0.05, true).timeout
 	else:
-		%TransitionBlock.modulate.a = 1
+		if Settings.file.video.visuals != 1:
+			freeze_screen()
+			%TransitionBlock.modulate.a = 0
+		else:
+			%TransitionBlock.modulate.a = 1
 		$Transition.show()
-		await get_tree().create_timer(0.1, true).timeout
+		await get_tree().create_timer(0.05, true).timeout
 	if scene_path == null:
 		scene_path = "res://Scenes/Levels/CustomLevelBase.tscn"
 	if scene_path is String:
 		get_tree().change_scene_to_file(scene_path)
 	elif scene_path is PackedScene:
 		get_tree().change_scene_to_packed(scene_path)
-	await get_tree().scene_changed
-	await get_tree().create_timer(0.15, true).timeout
+	elif scene_path is Node:
+		get_tree().change_scene_to_node(scene_path)
+	if scene_path is Node:
+		for _i in 5:
+			await get_tree().process_frame
+	else:
+		await get_tree().scene_changed
+	if get_tree().current_scene is Level:
+		var _hud = get_node_or_null("GameHUD")
+		var _tl = null
+		if _hud != null:
+			_tl = _hud.get_node_or_null("%Time")
+		var _wt := Time.get_ticks_msec()
+		while _tl != null and not _tl.visible and get_tree().get_first_node_in_group("Players") != null and Time.get_ticks_msec() - _wt < 700:
+			await get_tree().process_frame
+		await get_tree().create_timer(0.1, true).timeout
+	await get_tree().create_timer(0.05, true).timeout
 	if fade_transition:
 		close_freeze()
 		$Transition/AnimationPlayer.play_backwards("FadeIn")
 	else:
 		$Transition/AnimationPlayer.play("RESET")
+		close_freeze()
 		$Transition.hide()
 	var time_stamp_2 = Time.get_ticks_msec()
+	scene_loading = false
+	scene_revealed.emit()
 	var dif = (abs(time_stamp_2 - time_stamp_1) / 1000.0) / get_physics_process_delta_time()
 	if SpeedrunHandler.timer_active:
 		if (SpeedrunHandler.timer * 1000) > 96:
@@ -574,6 +603,8 @@ func on_score_sfx_finished() -> void:
 		$ScoreTally.play()
 
 func get_server_version() -> void:
+	server_version = -2
+	return
 	var http = HTTPRequest.new()
 	add_child(http)
 	var url = VERSION_CHECK_URL
@@ -687,11 +718,22 @@ func get_snapshot_num_int(ver_num := "26w00a") -> int:
 func get_rc_num_int(rc_num := "rc1") -> int:
 	return int(rc_num.right(1)) * 1000
 
+var loaded_langs := []
+
+func ensure_language(code := "") -> void:
+	if code == "" or code == "gal" or loaded_langs.has(code):
+		return
+	loaded_langs.append(code)
+	create_translation_from_json(code)
+
 func load_default_translations() -> void:
-	for i in lang_codes:
-		if i != "gal":
-			create_translation_from_json(i)
+	for c in ["en", str(Settings.file.game.get("lang", "en"))]:
+		if c != "gal" and lang_codes.has(c) and not loaded_langs.has(c):
+			loaded_langs.append(c)
+	for i in loaded_langs:
+		create_translation_from_json(i)
 	create_gal_translation("res://Assets/Locale/en.json")
+	TranslationServer.set_locale(Settings.file.game.get("lang", "en"))
 
 func create_translation_from_json(locale := "") -> void:
 	var locale_json := {}
@@ -823,3 +865,27 @@ func handle_input() -> void:
 func warper_cooldown() -> void:
 	await get_tree().create_timer(1, false).timeout
 	Warper.can_warp = true
+
+func _fix_label_text(node: Node) -> void:
+	if node is Label or node is Button:
+		var t: String = node.text
+		if t.contains("_") and t == t.to_upper():
+			var tt := TranslationServer.translate(t)
+			if tt != t:
+				node.text = tt
+
+func _fix_existing_labels() -> void:
+	var stack: Array = [get_tree().root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		_fix_label_text(n)
+		stack.append_array(n.get_children())
+
+var scene_loading := false
+var theme_emit_pending := false
+
+func _emit_theme_changed() -> void:
+	theme_emit_pending = false
+	level_theme_changed.emit()
+
+signal scene_revealed

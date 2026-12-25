@@ -52,6 +52,7 @@ func hud_style_changed(new_value := 0) -> void:
 	Settings.file.video.hud_size = new_value
 
 func language_changed(new_value := 0) -> void:
+	Global.ensure_language(Global.lang_codes[new_value])
 	TranslationServer.set_locale(Global.lang_codes[new_value])
 	Settings.file.game.lang = Global.lang_codes[new_value]
 	%Flag.region_rect.position.x = new_value * 16
@@ -70,6 +71,7 @@ func frame_limit_changed(new_value := 0) -> void:
 	Settings.file.video.frame_limit = new_value
 
 func set_window_size(value := []) -> void:
+	if DisplayServer.get_name() == "Switch": return
 	print(Settings.file.video)
 	print(value)
 	var new_size = Vector2(value[0], value[1])

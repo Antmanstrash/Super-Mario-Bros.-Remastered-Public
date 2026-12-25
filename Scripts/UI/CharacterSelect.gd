@@ -144,7 +144,6 @@ func update_sprites() -> void:
 	for i in [%Left, %Selected, %Right]:
 		i.update()
 		i.play("Pose" if i == %Selected else "FaceForward")
-	print(Player.CHARACTER_COLOURS[selected_index])
 	if (Player.CHARACTER_COLOURS[selected_index] != null):
 		%PlayerColourTexture.json_path = Player.CHARACTER_COLOURS[selected_index]
 	%CharacterName.text = tr(Player.CHARACTER_NAMES[selected_index])

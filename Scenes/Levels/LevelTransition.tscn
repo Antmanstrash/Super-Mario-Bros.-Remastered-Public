@@ -124,7 +124,7 @@ offset_top = -44.0
 offset_right = 4.0
 offset_bottom = -28.0
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
-text = "HUD_WORLD"
+text = "WORLD"
 horizontal_alignment = 2
 uppercase = true
 
@@ -339,7 +339,7 @@ text = "BUILDING LEVEL..."
 horizontal_alignment = 1
 
 [node name="Timer" type="Timer" parent="." unique_id=1950000717]
-wait_time = 2.0
+wait_time = 0.3
 one_shot = true
 
 [node name="LabelFontChanger" type="Node" parent="." unique_id=83421475 node_paths=PackedStringArray("labels")]

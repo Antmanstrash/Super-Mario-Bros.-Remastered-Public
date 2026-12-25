@@ -163,7 +163,7 @@ func update_theme() -> void:
 			theme = Global.custom_campaign_jsons[Global.current_custom_campaign].world_themes[Global.world_num - 1][0]
 			theme_time = Global.custom_campaign_jsons[Global.current_custom_campaign].world_themes[Global.world_num - 1][1]
 		campaign = Global.current_campaign
-		ResourceSetterNew.clear_cache()
+		pass # cache kept between levels
 	Global.current_campaign = campaign
 	Global.level_theme = theme
 	Global.theme_time = theme_time

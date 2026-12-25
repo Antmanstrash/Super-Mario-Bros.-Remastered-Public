@@ -4,6 +4,8 @@ extends Node
 var original_resource: Resource = null
 
 static var cache := {}
+static var tex_cache := {}
+static var path_cache := {}
 
 func get_resource(resource: Resource, use_cache := true) -> Resource:
 	if resource == null:
@@ -30,7 +32,11 @@ func get_resource(resource: Resource, use_cache := true) -> Resource:
 	if original_resource is Texture:
 		var new_resource = null
 		if path.contains(Global.config_path):
-			new_resource = ImageTexture.create_from_image(Image.load_from_file(path))
+			if tex_cache.has(path):
+				new_resource = tex_cache[path]
+			else:
+				new_resource = ImageTexture.create_from_image(Image.load_from_file(path))
+				tex_cache[path] = new_resource
 		else: 
 			new_resource = load(path)
 		send_to_cache(original_resource.resource_path, new_resource)
@@ -66,11 +72,16 @@ func send_to_cache(resource_path := "", resource_to_cache: Resource = null) -> v
 		cache.set(resource_path, resource_to_cache)
 
 func get_resource_path(resource_path := "") -> String:
+	var key := str(Settings.file.visuals.resource_packs) + "|" + resource_path
+	if path_cache.has(key):
+		return path_cache[key]
 	for i in Settings.file.visuals.resource_packs:
 		var test = resource_path.replace("res://Assets/", Global.config_path.path_join("resource_packs/" + i + "/"))
 		test = test.replace(Global.config_path.path_join("custom_characters"), Global.config_path.path_join("resource_packs/" + test + "/Sprites/Players/CustomCharacters/"))
 		if FileAccess.file_exists(test):
+			path_cache[key] = test
 			return test
+	path_cache[key] = resource_path
 	return resource_path
 
 static func get_resource_pack_from_path(path := "") -> String:

@@ -29,6 +29,8 @@ static var cache := {}
 static var material_cache := {}
 static var property_cache := {}
 static var active_flags := []
+static var state_caches := {}
+static var json_keep := {}
 static var sequences := {}
 
 static var state := [0, 0, 0]
@@ -68,12 +70,23 @@ func update_resource() -> void:
 	randomize()
 	if is_inside_tree() == false or is_queued_for_deletion() or json_path == "" or node_to_affect == null:
 		return
-	if state != [Global.level_theme, Global.theme_time, Global.current_room_type]:
-		cache.clear()
+	var _cur_state := [Global.level_theme, Global.theme_time, Global.current_room_type]
+	if state != _cur_state:
+		state_caches[str(state)] = [cache, property_cache]
+		var _saved = state_caches.get(str(_cur_state))
+		if _saved != null:
+			cache = _saved[0]
+			property_cache = _saved[1]
+		else:
+			cache = {}
+			property_cache = {}
 		active_flags.clear()
-		property_cache.clear()
 	if node_to_affect != null:
-		var json: JSON = load(json_path)
+		var json: JSON = json_keep.get(json_path)
+		if json == null:
+			json = load(json_path)
+			if json != null:
+				json_keep[json_path] = json
 		# DawnLR: Load backup if the json path doesn't return a file.
 		if (json == null):
 			json = load(backup_json_path)
@@ -228,9 +241,7 @@ func get_resource(json_file: JSON) -> Resource:
 					rect_error_message.call()
 		ResourceMode.AUDIO:
 			var loop_point = json.get("loop", -1.0)
-			print(source_resource_path)
 			resource = AudioManager.import_stream(source_resource_path, loop_point)
-			print(resource)
 		ResourceMode.RAW:
 			pass
 		ResourceMode.FONT:
@@ -241,7 +252,6 @@ func get_resource(json_file: JSON) -> Resource:
 				resource = load(source_resource_path)
 			resource.set_meta("base_path", source_resource_path)
 		ResourceMode.THEME:
-			print([json, get_variation_path()])
 			Global.theme_override = json.get("theme", "")
 			Global.time_override = json.get("time", "")
 			Global.music_override = json.get("music", "")
@@ -590,6 +600,7 @@ func create_sprite_frames_from_image(image: Resource, animation_json := {}, reso
 	return sprite_frames
 
 static func clear_cache() -> void:
+	state_caches.clear()
 	for i in cache.keys():
 		if cache[i] == null:
 			cache.erase(i)
@@ -600,14 +611,20 @@ static func clear_cache() -> void:
 	property_cache.clear()
 	sequences.clear()
 
+static var img_cache := {}
+
 func load_image_from_path(path := "") -> Texture2D:
 	if path.contains("res://"):
 		if path.contains("NULL"):
 			return null
 		return load(path)
+	if img_cache.has(path):
+		return img_cache[path]
 	var image = Image.new()
 	image.load(path)
-	return ImageTexture.create_from_image(image)
+	var tex := ImageTexture.create_from_image(image)
+	img_cache[path] = tex
+	return tex
 
 func sync_metadata() -> void:
 	for i in sync:

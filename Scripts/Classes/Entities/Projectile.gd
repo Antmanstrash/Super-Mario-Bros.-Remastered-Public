@@ -68,7 +68,8 @@ func _ready() -> void:
 	if LIFETIME >= 0:
 		await get_tree().create_timer(LIFETIME, false).timeout
 		hit(true, true)
-	await get_tree().physics_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
 	if get_node_or_null("VisibleOnScreenNotifier2D") != null:
 		if get_node_or_null("VisibleOnScreenNotifier2D").is_on_screen() == false:
 			queue_free()

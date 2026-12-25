@@ -69,6 +69,7 @@ func _ready() -> void:
 		show_best_time()
 	await get_tree().create_timer(0.1, false).timeout
 	$TextShadowColourChanger.queue_free()
+	_prebuild_next_scene()
 	begin_transition_wait()
 
 func begin_transition_wait() -> void:
@@ -120,7 +121,7 @@ func value_cleanup() -> void:
 	WarpPipeArea.has_warped = false
 	Level.can_set_time = true
 	PipeArea.exiting_pipe_id = -1
-	ResourceSetterNew.clear_cache()
+	pass # cache kept between scenes
 	AudioManager.current_level_theme = ""
 	Level.vine_return_level = ""
 	Level.vine_warp_level = ""
@@ -159,6 +160,12 @@ func transition() -> void:
 	if Global.current_game_mode == Global.GameMode.CUSTOM_LEVEL or Global.in_custom_campaign():
 		Global.transition_to_scene(LevelEditor.sub_areas[Checkpoint.sublevel_id])
 	else:
+		var _target := _get_next_scene_path()
+		if prebuilt_node != null and is_instance_valid(prebuilt_node) and prebuilt_path == _target:
+			var _n := prebuilt_node
+			prebuilt_node = null
+			Global.transition_to_scene(_n)
+			return
 		if PIPE_CUTSCENE_LEVELS[Global.current_campaign].has([Global.world_num, Global.level_num]) and not PipeCutscene.seen_cutscene and [Global.GameMode.BOO_RACE, Global.GameMode.MARATHON_PRACTICE].has(Global.current_game_mode) == false:
 			if PIPE_CUTSCENE_OVERRIDE[Global.current_campaign].has([Global.world_num, Global.level_num]):
 				Global.transition_to_scene(PIPE_CUTSCENE_OVERRIDE[Global.current_campaign][[Global.world_num, Global.level_num]])
@@ -182,3 +189,34 @@ func _process(_delta: float) -> void:
 
 func _exit_tree() -> void:
 	Global.death_load = false
+	if prebuilt_node != null and is_instance_valid(prebuilt_node) and not prebuilt_node.is_inside_tree():
+		prebuilt_node.free()
+	prebuilt_node = null
+
+var prebuilt_node: Node = null
+var prebuilt_path := ""
+
+func _get_next_scene_path() -> String:
+	if Global.current_game_mode == Global.GameMode.CUSTOM_LEVEL or Global.in_custom_campaign():
+		return ""
+	if PIPE_CUTSCENE_LEVELS.has(Global.current_campaign) == false:
+		return ""
+	if PIPE_CUTSCENE_LEVELS[Global.current_campaign].has([Global.world_num, Global.level_num]) and not PipeCutscene.seen_cutscene and [Global.GameMode.BOO_RACE, Global.GameMode.MARATHON_PRACTICE].has(Global.current_game_mode) == false:
+		if PIPE_CUTSCENE_OVERRIDE[Global.current_campaign].has([Global.world_num, Global.level_num]):
+			return PIPE_CUTSCENE_OVERRIDE[Global.current_campaign][[Global.world_num, Global.level_num]]
+		return "res://Scenes/Levels/PipeCutscene.tscn"
+	return level_to_transition_to
+
+func _prebuild_next_scene() -> void:
+	await get_tree().create_timer(0.1, false).timeout
+	if not is_inside_tree() or Global.transitioning_scene:
+		return
+	var path := _get_next_scene_path()
+	if path == "":
+		return
+	var t0 := Time.get_ticks_msec()
+	var ps = load(path)
+	var t1 := Time.get_ticks_msec()
+	if ps is PackedScene:
+		prebuilt_node = ps.instantiate()
+		prebuilt_path = path

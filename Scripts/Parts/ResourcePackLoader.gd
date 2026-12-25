@@ -35,7 +35,7 @@ func create_container(resource_pack := "") -> void:
 		image.load(resource_pack + "/icon.png")
 		container.icon = ImageTexture.create_from_image(image)
 	elif FileAccess.file_exists(resource_pack + "/icon.gif"):
-		container.icon = GifManager.animated_texture_from_file(resource_pack + "/icon.gif")
+		pass # gif icons not supported on Switch (godotgif removed)
 	container.pack_id = resource_pack.replace(Global.config_path.path_join("resource_packs"), "").trim_prefix("/")
 	$"../ScrollContainer/VBoxContainer".add_child(container)
 	containers.append(container)

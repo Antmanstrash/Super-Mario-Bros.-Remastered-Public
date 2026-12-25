@@ -37,9 +37,14 @@ A Remake / Celebration of the original 'Super Mario Bros.' games. Features new l
 5. Extract, drag into the 'Applictions' folder and run
 6. Enjoy!
 
+### Nintendo Switch homebrew (Unofficial, this fork)
+The `switch-port` branch of this fork is an unofficial Nintendo Switch homebrew port. It needs a Switch running Atmosphere custom firmware and your own legally obtained SMB1 NES ROM.
+
+See [SWITCH_PORT.md](SWITCH_PORT.md) for the SD card layout, build steps, full list of changes and known limitations. Please don't report Switch port issues to the original project.
+
 ## Importing for editing
 1. Download the source
-2. Download Godot 4.6.1
+2. Download Godot 4.6.1 (for the Switch port: Godot 4.7.2, see [SWITCH_PORT.md](SWITCH_PORT.md))
 3. Import the project
 4. Enjoy!
 

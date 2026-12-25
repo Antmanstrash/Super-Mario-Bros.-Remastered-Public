@@ -141,8 +141,6 @@ func load_settings() -> void:
 	for section in cfg_file.get_sections():
 		for key in cfg_file.get_section_keys(section):
 			file[section][key] = cfg_file.get_value(section, key)
-			print([section, key, cfg_file.get_value(section, key)])
-			print(file[section][key])
 	fix_broken_settings()
 
 func fix_broken_settings() -> void:

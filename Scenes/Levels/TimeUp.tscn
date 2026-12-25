@@ -10,4 +10,4 @@ script = ExtResource("2_s8xim")
 text = "Time Up"
 
 [node name="Timer" parent="." index="2" unique_id=1141993583]
-wait_time = 2.0
+wait_time = 4.2

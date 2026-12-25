@@ -478,7 +478,7 @@ offset_left = -4.0
 offset_top = -4.0
 offset_right = 44.0
 offset_bottom = 4.0
-text = "HUD_WORLD"
+text = "WORLD"
 horizontal_alignment = 1
 uppercase = true
 
@@ -534,7 +534,7 @@ offset_left = -4.0
 offset_top = -4.0
 offset_right = 36.0
 offset_bottom = 4.0
-text = "HUD_TIME"
+text = "TIME"
 uppercase = true
 
 [node name="Time" type="Label" parent="Main/TimeDisplay/TimeLabel" unique_id=233297382]

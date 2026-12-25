@@ -705,7 +705,6 @@ func physics_params(type: String, dict: Dictionary = {}, key: String = "") -> Va
 			if (value is int or value is float) and not (value is bool):
 				return value * mult_applied
 			return value
-	print("NULL PARAMETER! Looking up: type='%s', key='%s'" % [type, key])
 	return null
 
 func has_param(type: String, params_dict: Dictionary = {}, key: String = "") -> bool:
